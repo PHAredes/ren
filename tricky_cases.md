@@ -172,6 +172,22 @@ Each example includes: input text, expected behavior, what happens today, and gu
 
 ---
 
+## 23) Ambiguous Timeframes
+
+- Input:
+  - "BTC to $100k. It's inevitable."
+- Expected:
+  - `target_price`: $100k, `timeframe.explicit`: false.
+- Current behavior:
+  - May default to a non-explicit timeframe, but the confidence is low.
+- Why tricky:
+  - The timeframe is not specified, requiring the parser to make an assumption.
+  - "Inevitable" implies a long-term prediction, but it is not explicit.
+- Future idea:
+  - Improve the parser to better handle implicit timeframes and assign a confidence score.
+
+---
+
 ## How to Use These Cases
 
 - Manually test via the API: `POST /parse_prediction`.

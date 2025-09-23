@@ -17,7 +17,6 @@ const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
     setLlmParsers(loadedParsers);
 
     server = app.listen(PORT, () => {
-      console.log(`OpenRouter test server running on port ${PORT}`);
     });
   });
 
@@ -25,7 +24,6 @@ const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
     delete process.env.OPENROUTER_MODEL;
 
     server.close(() => {
-      console.log('OpenRouter test server closed');
       done();
     });
   });
@@ -68,7 +66,7 @@ const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.data).toHaveProperty('text', input.text);
+    expect(response.data).toHaveProperty('post_text', input.text);
     expect(response.data).toHaveProperty('target_type');
     expect(response.data).toHaveProperty('timeframe');
     expect(Array.isArray(response.data.notes)).toBe(true);
@@ -111,7 +109,7 @@ const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.data).toHaveProperty('text', input.text);
+    expect(response.data).toHaveProperty('post_text', input.text);
     expect(response.data).toHaveProperty('target_type');
   }, 20000);
 });

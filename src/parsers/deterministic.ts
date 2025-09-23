@@ -32,7 +32,7 @@ const createOutput = (
   notes: string[]
 ): Output => {
   const base: Output = {
-    text,
+    post_text: text,
     target_type: targetType,
     bear_bull: bearBull,
     timeframe,

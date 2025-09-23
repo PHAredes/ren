@@ -5,10 +5,13 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p .",
-    "start": "node dist/server.js",
-    "dev:server": "ts-node src/server.ts",
-    "typecheck": "tsc --noEmit",
+    "start": "bun dist/server.js",
+
+    "dev": "bun --hot src/server.ts",
+
+    "lint": "tsc --noEmit",
     "test": "jest",
+    "test:watch": "jest --watch",
     "eval": "ts-node scripts/evaluate-parsers.ts"
   },
   "devDependencies": {
@@ -25,6 +28,6 @@
     "ai": "^5.0.48",
     "express": "^5.1.0",
     "groq-sdk": "^0.32.0",
-    "zod": "^4.1.11"
+    "zod": "^3.22.4"
   }
 }

@@ -18,7 +18,6 @@ describe('POST /parse_prediction', () => {
         setLlmParsers(loadedParsers);
 
         server = app.listen(PORT, () => {
-            console.log(`Test server running on port ${PORT}`);
         });
     });
 
@@ -28,7 +27,6 @@ describe('POST /parse_prediction', () => {
         delete process.env.LLM_MODEL_NAME;
 
         server.close(() => {
-            console.log('Test server closed');
             done();
         });
     });
@@ -61,7 +59,7 @@ describe('POST /parse_prediction', () => {
         });
 
         expect(response.statusCode).toBe(200);
-        expect(response.data).toHaveProperty('text', input.text);
+        expect(response.data).toHaveProperty('post_text', input.text);
         expect(response.data).toHaveProperty('target_type');
         expect(typeof response.data.target_type).toBe('string');
         expect(response.data).toHaveProperty('extracted_value');
@@ -134,8 +132,23 @@ describe('POST /parse_prediction', () => {
         });
 
         expect(response.statusCode).toBe(400);
-        expect(response.data).toEqual({ error: "Missing required fields: text/post_text and createdAt/post_created_at" });
+        expect(response.data).toEqual({
+            error: 'Invalid input format',
+            details: [
+                {
+                    code: 'too_small',
+                    exact: false,
+                    inclusive: true,
+                    message: 'Text cannot be empty',
+                    minimum: 1,
+                    path: ['text'],
+                    type: 'string'
+                }
+            ]
+        });
     });
+
+
 });
 
 

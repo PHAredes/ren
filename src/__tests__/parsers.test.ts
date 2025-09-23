@@ -31,7 +31,7 @@ describe('Parsers — deterministic and LLM when available', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.json).toHaveProperty('text', input.text);
+    expect(response.json).toHaveProperty('post_text', input.text);
     expect(response.json).toHaveProperty('target_type');
     expect(response.json).toHaveProperty('timeframe');
     expect(Array.isArray(response.json.notes)).toBe(true);
@@ -57,7 +57,7 @@ describe('Parsers — deterministic and LLM when available', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.json).toHaveProperty('text', input.text);
+    expect(response.json).toHaveProperty('post_text', input.text);
     expect(response.json).toHaveProperty('target_type');
     expect(response.json).toHaveProperty('timeframe');
     expect(Array.isArray(response.json.notes)).toBe(true);

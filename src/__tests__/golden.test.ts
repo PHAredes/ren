@@ -5,12 +5,12 @@ describe('CryptoPredictionParser', () => {
     describe('Target Price Predictions', () => {
         test('should parse BTC target price with end of year timeframe', () => {
             const input: ParseInput = {
-                text: "BTC breaking $80,000 before end of year! 🚀",
+                post_text: "BTC breaking $80,000 before end of year! 🚀",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "BTC breaking $80,000 before end of year! 🚀",
+                post_text: "BTC breaking $80,000 before end of year! 🚀",
                 target_type: "target_price",
                 extracted_value: {
                     asset: "BTC",
@@ -39,17 +39,17 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
 
         test('should parse ETH target price with k suffix', () => {
             const input: ParseInput = {
-                text: "ETH to $5k this cycle! 📈",
+                post_text: "ETH to $5k this cycle! 📈",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "ETH to $5k this cycle! 📈",
+                post_text: "ETH to $5k this cycle! 📈",
                 target_type: "target_price",
                 extracted_value: {
                     asset: "ETH",
@@ -76,19 +76,19 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
     });
 
     describe('Percentage Change Predictions', () => {
         test('should parse SOL percentage drop with retweet attribution', () => {
             const input: ParseInput = {
-                text: "RT @sol_predictions: SOL down 40% from here, bear market incoming 📉",
+                post_text: "RT @sol_predictions: SOL down 40% from here, bear market incoming 📉",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "RT @sol_predictions: SOL down 40% from here, bear market incoming 📉",
+                post_text: "RT @sol_predictions: SOL down 40% from here, bear market incoming 📉",
                 target_type: "pct_change",
                 extracted_value: {
                     asset: "SOL",
@@ -117,17 +117,17 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
 
         test('should parse positive percentage change', () => {
             const input: ParseInput = {
-                text: "DOGE up 150% incoming! 🚀🌙",
+                post_text: "DOGE up 150% incoming! 🚀🌙",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "DOGE up 150% incoming! 🚀🌙",
+                post_text: "DOGE up 150% incoming! 🚀🌙",
                 target_type: "pct_change",
                 extracted_value: {
                     asset: "DOGE",
@@ -155,19 +155,19 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
     });
 
     describe('Range Predictions', () => {
         test('should parse ETH consolidation range with next month timeframe', () => {
             const input: ParseInput = {
-                text: "ETH consolidating between $3,200-$3,800 next month. Chart analysis attached 📊",
+                post_text: "ETH consolidating between $3,200-$3,800 next month. Chart analysis attached 📊",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "ETH consolidating between $3,200-$3,800 next month. Chart analysis attached 📊",
+                post_text: "ETH consolidating between $3,200-$3,800 next month. Chart analysis attached 📊",
                 target_type: "range",
                 extracted_value: {
                     asset: "ETH",
@@ -196,17 +196,17 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
 
         test('should parse BTC range with k suffix', () => {
             const input: ParseInput = {
-                text: "BTC range bound $40k-$60k for now",
+                post_text: "BTC range bound $40k-$60k for now",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
             const expected: Output = {
-                text: "BTC range bound $40k-$60k for now",
+                post_text: "BTC range bound $40k-$60k for now",
                 target_type: "range",
                 extracted_value: {
                     asset: "BTC",
@@ -233,12 +233,12 @@ describe('CryptoPredictionParser', () => {
             expect(result.target_type).toEqual(expected.target_type);
             expect(result.extracted_value).toEqual(expected.extracted_value);
             expect(result.timeframe).toEqual(expected.timeframe);
-            expect(result.text).toEqual(expected.text);
+            expect(result.post_text).toEqual(expected.post_text);
         });
 
         test('should handle negative percentage correctly', () => {
             const input: ParseInput = {
-                text: "ETH down -25% incoming, bear market confirmed ",
+                post_text: "ETH down -25% incoming, bear market confirmed ",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
@@ -255,7 +255,7 @@ describe('CryptoPredictionParser', () => {
     describe('Sentiment Analysis', () => {
         test('should calculate very bullish sentiment with multiple indicators', () => {
             const input: ParseInput = {
-                text: "BTC MOON TIME! 🚀🌙💎 Breaking $100k this bull run!",
+                post_text: "BTC MOON TIME! 🚀🌙💎 Breaking $100k this bull run!",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
@@ -268,7 +268,7 @@ describe('CryptoPredictionParser', () => {
 
         test('should calculate very bearish sentiment with crash indicators', () => {
             const input: ParseInput = {
-                text: "BTC crash incoming! Bear market confirmed, going to $20k 📉💥",
+                post_text: "BTC crash incoming! Bear market confirmed, going to $20k 📉💥",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 
@@ -283,7 +283,7 @@ describe('CryptoPredictionParser', () => {
     describe('Timeframe Parsing', () => {
         test('should parse Q3 timeframe', () => {
             const input: ParseInput = {
-                text: "BTC to $80k by Q3 2025 🚀",
+                post_text: "BTC to $80k by Q3 2025 🚀",
                 createdAt: "2025-01-15T12:00:00Z"
             };
 
@@ -293,7 +293,7 @@ describe('CryptoPredictionParser', () => {
 
         test('should handle vague timeframes', () => {
             const input: ParseInput = {
-                text: "ETH pump soon! 🚀",
+                post_text: "ETH pump soon! 🚀",
                 createdAt: "2025-08-25T12:00:00Z"
             };
 

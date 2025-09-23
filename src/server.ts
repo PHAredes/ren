@@ -4,6 +4,7 @@ import { getAllLlmParsers } from './parsers/groq';
 import { getAllOpenRouterParsers } from './parsers/openrouter';
 import { ASSET } from './parsers/deterministic/patterns';
 import { ParseInput, Output, normalizeInput } from './types';
+import { validateParseInput, validateOutput, ParseInputSchemaType } from './schemas';
 
 type ParserFn = (input: ParseInput) => Promise<Output> | Output;
 const registry: Record<string, ParserFn> = Object.create(null);
@@ -42,7 +43,6 @@ function resolveParserName(req: express.Request): string {
 
     const nameFromReq = queryName || headerName || envPreferred;
     if (nameFromReq && getParser(nameFromReq)) return nameFromReq;
-    // Default preference: OpenRouter if registered
     const openrouterDefault = listParsers().find(n => n.startsWith('openrouter/'));
     if (openrouterDefault) return openrouterDefault;
 
@@ -57,8 +57,30 @@ function resolveParserName(req: express.Request): string {
 
 app.post('/parse_prediction', async (req: express.Request, res: express.Response) => {
     try {
-        const input: ParseInput = req.body;
+        let validatedInput: ParseInputSchemaType;
+        try {
+            validatedInput = validateParseInput(req.body);
+        } catch (error: any) {
+            return res.status(400).json({ 
+                error: 'Invalid input format', 
+                details: error.errors || error.message 
+            });
+        }
+
+        const input: ParseInput = 'post_text' in validatedInput 
+            ? { text: validatedInput.post_text, createdAt: validatedInput.post_created_at }
+            : { text: validatedInput.text, createdAt: validatedInput.createdAt };
+
+        try {
+            normalizeInput(input);
+        } catch (error: any) {
+            return res.status(400).json({ error: error.message });
+        }
+
         const parserName = resolveParserName(req);
+
+
+
         if (parserName === 'deterministic') {
             try {
                 const { text } = normalizeInput(input);
@@ -68,14 +90,80 @@ app.post('/parse_prediction', async (req: express.Request, res: express.Response
                 return res.status(400).json({ error: error.message });
             }
         }
+
         const parser = getParser(parserName) || getParser('deterministic');
         if (!parser) return res.status(500).json({ error: 'No parser available' });
-        if (parserName !== 'deterministic') console.log(`Using parser: ${parserName}`);
+        
+
+        
         const result = await parser(input);
-        res.json(result);
+        
+        try {
+            const validatedOutput = validateOutput(result);
+            res.json(validatedOutput);
+        } catch (error: any) {
+            return res.status(500).json({ 
+                error: 'Parser output validation failed', 
+                details: error.errors || error.message 
+            });
+        }
     } catch (error: any) {
         res.status(500).json({ error: error.message });
     }
+});
+
+app.post('/parse_prediction_bulk', async (req: express.Request, res: express.Response) => {
+    const inputs = req.body;
+    if (!Array.isArray(inputs)) {
+        return res.status(400).json({ error: 'Request body must be an array of parse inputs' });
+    }
+
+    const parserName = resolveParserName(req);
+    const parser = getParser(parserName) || getParser('deterministic');
+
+    if (!parser) {
+        return res.status(500).json({ error: 'No parser available' });
+    }
+
+
+
+    const results = await Promise.all(inputs.map(async (inputBody) => {
+        try {
+            let validatedInput: ParseInputSchemaType;
+            try {
+                validatedInput = validateParseInput(inputBody);
+            } catch (error: any) {
+                return { error: 'Invalid input format', details: error.errors || error.message };
+            }
+
+            const input: ParseInput = 'post_text' in validatedInput
+                ? { text: validatedInput.post_text, createdAt: validatedInput.post_created_at }
+                : { text: validatedInput.text, createdAt: validatedInput.createdAt };
+
+            if (parserName === 'deterministic') {
+                try {
+                    const { text } = normalizeInput(input);
+                    const check = deterministicValidate(text);
+                    if (!check.ok) return { error: check.error };
+                } catch (error: any) {
+                    return { error: error.message };
+                }
+            }
+
+            const result = await parser(input);
+
+            try {
+                const validatedOutput = validateOutput(result);
+                return { success: true, data: validatedOutput };
+            } catch (error: any) {
+                return { error: 'Parser output validation failed', details: error.errors || error.message };
+            }
+        } catch (error: any) {
+            return { error: error.message };
+        }
+    }));
+
+    res.json(results);
 });
 
 export default app;
@@ -83,7 +171,6 @@ export default app;
 if (require.main === module) {
     const PORT = process.env.PORT || 3000;
     app.listen(PORT, async () => {
-        console.log(`Server is running on port ${PORT}`);
         try {
             const loadedGroq = await getAllLlmParsers();
             const loadedOpenRouter = await getAllOpenRouterParsers();
@@ -91,26 +178,17 @@ if (require.main === module) {
             const names = Object.keys(merged);
             if (names.length > 0) {
                 setParsers(merged);
-                console.log(`Registered parsers: ${listParsers().join(', ')}`);
-            } else {
-                console.log(`Registered parsers: ${listParsers().join(', ')}`);
-                console.warn("No LLM parsers registered. Set GROQ_API_KEY or OPENROUTER_API_KEY if you want to use LLM.");
             }
         } catch (e) {
-            console.warn('LLM parsers could not be loaded:', (e as any)?.message);
         }
 
         const customModule = process.env.CUSTOM_PARSER_MODULE;
         if (customModule) {
             try {
-                console.log(`Loading CUSTOM_PARSER_MODULE: ${customModule}`);
-                // eslint-disable-next-line @typescript-eslint/no-var-requires
                 const mod = await import(customModule);
                 if (mod) {
-                    console.log(`Custom parser module loaded. Registered parsers: ${listParsers().join(', ')}`);
                 }
             } catch (e: any) {
-                console.warn(`Failed to load CUSTOM_PARSER_MODULE '${customModule}':`, e.message || e);
             }
         }
     });

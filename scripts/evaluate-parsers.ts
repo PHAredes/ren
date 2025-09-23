@@ -1,15 +1,16 @@
 import { parsePrediction } from "../src/parsers/deterministic";
 import { parsePredictionWithLlm } from "../src/parsers/groq";
-import { Output, ParseInput } from "../src/types";
+import { Output, ParseInput, TargetType } from "../src/types";
+import { validateDataset, DatasetEntryType } from "../src/schemas";
 import { performance } from "perf_hooks";
 import fs from "fs";
+import path from "path";
 
 
-// Add human sentiment scores for Spearman correlation evaluation
 const labeled: Array<{
   input: ParseInput;
   expected: Partial<Output> & { target_type: Output["target_type"] };
-  humanSentiment?: number; // Human-judged sentiment score for correlation
+  humanSentiment?: number;
 }> = [
   {
     input: { text: "BTC breaking $80,000 before end of year! 🚀", createdAt: "2025-08-25T12:00:00Z" },
@@ -99,6 +100,27 @@ const labeled: Array<{
 
 const CLASSES = ["target_price", "pct_change", "range", "ranking", "none"] as const;
 type TargetClass = typeof CLASSES[number];
+
+// Load and validate dataset.json
+function loadDataset(): DatasetEntryType[] {
+  try {
+    const datasetPath = path.resolve('./dataset.json');
+    const rawData = fs.readFileSync(datasetPath, 'utf-8');
+    const parsedData = JSON.parse(rawData);
+    return validateDataset(parsedData);
+  } catch (error: any) {
+    console.error('Failed to load dataset.json:', error.message);
+    return [];
+  }
+}
+
+// Convert dataset entries to ParseInput format
+function datasetToParseInputs(dataset: DatasetEntryType[]): ParseInput[] {
+  return dataset.map(entry => ({
+    text: entry.post_text,
+    createdAt: entry.post_created_at
+  }));
+}
 
 function initConfusionMatrix() {
   const matrix: Record<TargetClass, Record<TargetClass, number>> = {
@@ -446,33 +468,141 @@ async function evaluate(name: string, fn: (i: ParseInput) => Promise<Output> | O
   } as any;
 }
 
+async function evaluateWithDataset(name: string, fn: (i: ParseInput) => Promise<Output> | Output) {
+  console.log(`\n=== Evaluating ${name} with Full Dataset ===`);
+  
+  const dataset = loadDataset();
+  if (dataset.length === 0) {
+    console.log("⚠️  No dataset loaded, falling back to labeled examples");
+    return await evaluate(name, fn);
+  }
+  
+  console.log(`📊 Loaded ${dataset.length} examples from dataset.json`);
+  
+  const datasetInputs = datasetToParseInputs(dataset);
+  let processedCount = 0;
+  let errorCount = 0;
+  const results: Output[] = [];
+  
+
+  for (const input of datasetInputs) {
+    try {
+      const result = await fn(input);
+      results.push(result);
+      processedCount++;
+      
+      if (processedCount % 20 === 0) {
+        console.log(`Processed ${processedCount}/${dataset.length} examples...`);
+      }
+    } catch (error: any) {
+      errorCount++;
+      console.error(`Error processing example ${processedCount + 1}:`, error.message);
+    }
+  }
+  
+  console.log(`\n✅ Processed ${processedCount} examples successfully`);
+  if (errorCount > 0) {
+    console.log(`❌ Failed to process ${errorCount} examples`);
+  }
+  
+  // Analyze results
+  const targetTypeCounts: Record<TargetType, number> = {
+    target_price: 0,
+    pct_change: 0,
+    range: 0,
+    ranking: 0,
+    none: 0
+  };
+  
+  let validExtractions = 0;
+  let totalExtractions = 0;
+  
+  for (const result of results) {
+    targetTypeCounts[result.target_type]++;
+    
+    if (result.target_type !== 'none') {
+      totalExtractions++;
+      if (result.extracted_value && Object.keys(result.extracted_value).length > 0) {
+        validExtractions++;
+      }
+    }
+  }
+  
+  console.log("\n📈 Dataset Analysis Results:");
+  console.log("Target Type Distribution:");
+  for (const [type, count] of Object.entries(targetTypeCounts)) {
+    const percentage = ((count / results.length) * 100).toFixed(1);
+    console.log(`  ${type}: ${count} (${percentage}%)`);
+  }
+  
+  console.log(`\nExtraction Success Rate: ${validExtractions}/${totalExtractions} (${((validExtractions/totalExtractions)*100).toFixed(1)}%)`);
+  
+
+  console.log("\n🎯 Running Quality Metrics on Labeled Examples:");
+  return await evaluate(name, fn);
+}
+
 (async () => {
   const runLLM = process.env.USE_LLM === "true";
+  const useFullDataset = process.env.USE_FULL_DATASET !== "false"; // Default to true
 
-  // Evaluate deterministic parser
-  const evalDet = await evaluate("Deterministic Parser", (i) => parsePrediction(i));
+  console.log("🚀 Starting Comprehensive Evaluation");
+  console.log(`📊 Full Dataset: ${useFullDataset ? 'ENABLED' : 'DISABLED'}`);
+  console.log(`🤖 LLM Evaluation: ${runLLM ? 'ENABLED' : 'DISABLED'}`);
 
-  // Benchmarks (cost-like report)
+
+  const evalDet = useFullDataset 
+    ? await evaluateWithDataset("Deterministic Parser", (i) => parsePrediction(i))
+    : await evaluate("Deterministic Parser", (i) => parsePrediction(i));
+
+
   const inputs = labeled.map((x) => x.input);
+  console.log("\n💰 Running Cost Analysis...");
   const detB1 = await benchmark("Deterministic Parser", (i) => parsePrediction(i), inputs, 1);
   const detB16 = await benchmark("Deterministic Parser", (i) => parsePrediction(i), inputs, 16);
 
+  let evalLlm, llmB1, llmB16;
   if (runLLM) {
-    const evalLlm = await evaluate("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i));
-    const llmB1 = await benchmark("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i), inputs, 1);
-    const llmB16 = await benchmark("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i), inputs, 16);
-
-    if (process.env.EVAL_JSON) {
-      const payload = { evalDet, detB1, detB16, evalLlm, llmB1, llmB16 };
-      fs.writeFileSync(process.env.EVAL_JSON, JSON.stringify(payload, null, 2), "utf-8");
-      console.log(`\nSaved JSON report to ${process.env.EVAL_JSON}`);
-    }
+    evalLlm = useFullDataset
+      ? await evaluateWithDataset("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i))
+      : await evaluate("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i));
+    llmB1 = await benchmark("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i), inputs, 1);
+    llmB16 = await benchmark("LLM Parser (Groq)", (i) => parsePredictionWithLlm(i), inputs, 16);
   } else {
-    console.log("\nLLM evaluation skipped. Set USE_LLM=true and GROQ_API_KEY to enable.");
-    if (process.env.EVAL_JSON) {
-      const payload = { evalDet, detB1, detB16 };
-      fs.writeFileSync(process.env.EVAL_JSON, JSON.stringify(payload, null, 2), "utf-8");
-      console.log(`Saved JSON report to ${process.env.EVAL_JSON}`);
-    }
+    console.log("\n⚠️  LLM evaluation skipped. Set USE_LLM=true and GROQ_API_KEY to enable.");
   }
+
+
+  const timestamp = new Date().toISOString();
+  const report = {
+    timestamp,
+    evaluation_config: {
+      use_full_dataset: useFullDataset,
+      use_llm: runLLM,
+      dataset_size: useFullDataset ? loadDataset().length : labeled.length
+    },
+    deterministic_parser: {
+      evaluation: evalDet,
+      benchmarks: { batch_1: detB1, batch_16: detB16 }
+    },
+    ...(runLLM && {
+      llm_parser: {
+        evaluation: evalLlm,
+        benchmarks: { batch_1: llmB1, batch_16: llmB16 }
+      }
+    })
+  };
+
+  const reportPath = process.env.EVAL_JSON || './evaluation_report.json';
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), "utf-8");
+  console.log(`\n📄 Comprehensive evaluation report saved to: ${reportPath}`);
+  
+  console.log("\n🎯 EVALUATION SUMMARY");
+  console.log("=" .repeat(50));
+  console.log(`Dataset Size: ${report.evaluation_config.dataset_size} examples`);
+  console.log(`Deterministic Parser Accuracy: Available in ${reportPath}`);
+  if (runLLM) {
+    console.log(`LLM Parser Accuracy: Available in ${reportPath}`);
+  }
+  console.log(`Cost Analysis: p50=${detB1.p50.toFixed(1)}ms, p95=${detB1.p95.toFixed(1)}ms`);
 })();

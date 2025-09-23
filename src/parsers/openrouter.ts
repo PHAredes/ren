@@ -32,7 +32,7 @@ export const parsePredictionWithOpenRouter = async (input: ParseInput): Promise<
 
   if (!apiKey) {
     return {
-      text,
+      post_text: text,
       target_type: 'none' as TargetType,
       bear_bull: 0,
       timeframe: { explicit: false, start: null, end: null },
@@ -74,7 +74,7 @@ export const parsePredictionWithOpenRouter = async (input: ParseInput): Promise<
     const parsed = JSON.parse(jsonText);
 
     const out: Output = {
-      text,
+      post_text: text,
       target_type: (parsed.target_type ?? 'none') as TargetType,
       extracted_value: parsed.extracted_value ?? ({} as ExtractedValue),
       bear_bull: typeof parsed.bear_bull === 'number' ? parsed.bear_bull : 0,
@@ -89,7 +89,7 @@ export const parsePredictionWithOpenRouter = async (input: ParseInput): Promise<
     return out;
   } catch (error: any) {
     return {
-      text,
+      post_text: text,
       target_type: 'none' as TargetType,
       bear_bull: 0,
       timeframe: { explicit: false, start: null, end: null },

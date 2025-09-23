@@ -1,5 +1,9 @@
 # Cryptocurrency Prediction Parser
 
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![npm version](https://img.shields.io/npm/v/rev.svg)
+![Build Status](https://img.shields.io/travis/com/user/repo.svg)
+
 A TypeScript/Node.js service that extracts structured predictions from cryptocurrency social media posts using advanced LLM-based parsing with OpenRouter as the default parser, plus deterministic rule-based fallback.
 
 ## Features
@@ -94,6 +98,71 @@ Extract structured prediction data from text.
 }
 ```
 
+### POST /parse_prediction_bulk
+
+Extract structured prediction data from multiple texts in a single request.
+
+**Request:**
+```json
+[
+  {
+    "post_text": "BTC will hit $100k by end of year 🚀",
+    "post_created_at": "2024-01-15T10:30:00Z"
+  },
+  {
+    "post_text": "ETH to $5000",
+    "post_created_at": "2024-01-15T10:30:00Z"
+  }
+]
+```
+
+**Response:**
+```json
+[
+  {
+    "success": true,
+    "data": {
+      "post_text": "BTC will hit $100k by end of year 🚀",
+      "target_type": "target_price",
+      "extracted_value": {
+        "asset": "BTC",
+        "price": 100000,
+        "currency": "USD"
+      },
+      "bear_bull": 75,
+      "timeframe": {
+        "explicit": true,
+        "start": "2024-01-15T10:30:00Z",
+        "end": "2024-12-31T23:59:59Z"
+      },
+      "notes": [
+        "End of year converted to December 31st",
+        "Rocket emoji indicates high bullish sentiment"
+      ]
+    }
+  },
+  {
+    "success": true,
+    "data": {
+      "post_text": "ETH to $5000",
+      "target_type": "target_price",
+      "extracted_value": {
+        "asset": "ETH",
+        "price": 5000,
+        "currency": "USD"
+      },
+      "bear_bull": 50,
+      "timeframe": {
+        "explicit": false,
+        "start": "2024-01-15T10:30:00Z",
+        "end": null
+      },
+      "notes": []
+    }
+  }
+]
+```
+
 ### Parser Selection
 
 The service automatically uses OpenRouter as the default parser when available. You can override this with the `X-Parser` header:
@@ -159,13 +228,26 @@ curl -X POST http://localhost:3000/parse_prediction \
 ### 5. No Prediction (`none`)
 For posts without measurable predictions.
 
-## Development
+## Local Development
+
+### Running in Development Mode
+
+To run the application in development mode with auto-reload, use the following command:
+
+```bash
+npm run dev
+```
+
+This will start the server and automatically restart it when you make changes to the code.
 
 ### Testing
 
 ```bash
 # Run all tests
 npm test
+
+# Run tests in watch mode
+npm run test:watch
 
 # Run specific test suite
 npm test -- --testNamePattern="deterministic"
@@ -187,7 +269,7 @@ npm run evaluate -- --parser deterministic
 ### Type Checking
 
 ```bash
-npx tsc --noEmit
+npm run lint
 ```
 
 ## Architecture
@@ -276,13 +358,26 @@ Set `NODE_ENV=development` for detailed logging:
 NODE_ENV=development npm run dev
 ```
 
-## Contributing
+## Deployment
 
-1. Follow the functional programming patterns established in the codebase
-2. Add tests for new features
-3. Update `tricky_cases.md` for challenging examples
-4. Run evaluation scripts to ensure quality standards
+This application can be deployed using Docker.
 
-## License
+### Build the Docker image
 
-MIT License - see LICENSE file for details.
+```bash
+docker build -t rev-crypto-parser .
+```
+
+### Run the Docker container
+
+```bash
+docker run -p 3000:3000 -e OPENROUTER_API_KEY=your_openrouter_api_key_here rev-crypto-parser
+```
+
+
+
+
+
+
+
+

@@ -48,10 +48,8 @@ export const classifyTarget: TargetClassifier = (tokens, assets) => {
     let percentage = parsePercentage(percentageTokens[0].text);
     const percentageToken = percentageTokens[0];
     
-    // Check if the percentage token itself contains bearish language
     const tokenContainsBearish = /(?:down|fall|drop|lose|losing|crash|dump)/gi.test(percentageToken.text);
     
-    // Also check for separate bearish tokens before the percentage
     const bearishTokens = tokens.filter(
       (t) => (t.kind === 'bearish' || t.kind === 'very_bearish') && t.index < percentageToken.index
     );

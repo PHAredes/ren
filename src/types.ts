@@ -1,5 +1,4 @@
-// Core domain types with readonly properties
-export type Asset = 'BTC' | 'ETH' | 'SOL' | 'DOGE' | 'PEPE' | 'AVAX';
+export type Asset = 'BTC' | 'ETH' | 'SOL' | 'DOGE' | 'PEPE' | 'AVAX' | 'ADA' | 'XRP' | 'LINK' | 'DOT' | 'MATIC' | 'UNI' | 'ATOM' | 'ALGO' | 'SHIB' | 'VET';
 export type Currency = 'USD' | 'EUR' | 'BRL';
 
 export type TargetPrice = {
@@ -47,7 +46,7 @@ export type Timeframe = {
 };
 
 export type Output = {
-    text: string;
+    post_text: string;
     target_type: TargetType;
     extracted_value?: ExtractedValue;
     bear_bull: number;
@@ -69,7 +68,6 @@ export type ParseResult<T> =
     | { readonly success: true; readonly data: T }
     | { readonly success: false; readonly error: string };
 
-// Helper function to normalize input format
 export function normalizeInput(input: ParseInput): { text: string; createdAt: string } {
     const text = input.text || input.post_text;
     const createdAt = input.createdAt || input.post_created_at;
